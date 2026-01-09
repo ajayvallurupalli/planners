@@ -1,0 +1,73 @@
+{- module Components.Home.ContextMenu2
+  ( Menu(..)
+  , Slot
+  , _contextMenu
+  , component
+  )
+  where
+
+import Prelude
+
+import CSS (Size, StyleM, absolute, b, backgroundColor, borderRadius, height, pct, position, px, transform, translate, width)
+import Data.Array (concat, cons, fromFoldable, length, replicate, uncons, zip)
+import Data.Icon (Point)
+import Data.List (List)
+import Data.Map (Map, empty, insert, keys, toUnfoldableUnordered, values)
+import Data.Maybe (Maybe(..))
+import Data.Traversable (sequence)
+import Data.Tuple (Tuple(..), uncurry)
+import Data.Typelevel.Undefined (undefined)
+import Halogen as H
+import Halogen.HTML as HH
+import Halogen.HTML.CSS as CSS
+import Halogen.HTML.Events as HE
+import Type.Proxy (Proxy(..))
+
+_contextMenu = Proxy :: Proxy "contextMenu"
+
+data Menu o
+  = Option { enabledTitle :: String, disabledTitle :: String, enabled :: Boolean, output :: o} 
+  | Folder { title :: String, options :: Array (Menu o)}
+
+type Input o = { menu :: Array (Menu o), location :: Point, width :: Number}
+
+type State o = { menus :: Map Point (Array (Menu o)), width :: Number}
+
+type Slot o id = ∀ q. H.Slot q o id
+
+
+component :: ∀ q o m. H.Component q (Input o) o m 
+component = 
+  H.mkComponent 
+    { initialState: initialState
+    , render: render
+    , eval: H.mkEval $ H.defaultEval 
+      { handleAction = undefined
+      }
+    }
+
+initialState :: ∀ o. (Input o) -> (State o) 
+initialState { menu, location, width} = { menus: insert location menu empty, width }
+
+render :: ∀ o i a m. State o -> H.ComponentHTML i a m
+render state = HH.div_ $ map (uncurry single) (concat (map zip [keys'] <*> values'))
+  -- this took me years to write to i can't be bothered to improve it
+  -- though i'm pretty sure there is a way to do it without the extra array layer
+  -- which is removed by concat (it's like [[x]] but i think it can be done by [x])
+  where
+    values' = fromFoldable $ values state.menus
+    keys' = fromFoldable $ keys state.menus
+    single (Tuple x y) (Option o) = HH.div 
+                                    [ CSS.style do 
+                                        position absolute
+                                        transform $ translate (px x) (px y)
+                                        width $ px state.width
+                                    ] [HH.text $ if o.enabled then o.enabledTitle else o.disabledTitle]
+    single (Tuple x y) (Folder f) = HH.div 
+                                    [ CSS.style do 
+                                        position absolute
+                                        transform $ translate (px x) (px y)
+                                        width $ px state.width
+                                    ] [HH.text $ f.title <> ">"]
+
+ -}

@@ -1,0 +1,75 @@
+module Components.Home.Canvas.Animate where
+
+--also copied from Canvas, but with a recieve so it can be resized
+
+import Prelude
+
+import Control.Monad.Rec.Class (class MonadRec)
+import Data.Maybe (Maybe(..))
+import Effect.Aff.Class (class MonadAff)
+import Graphics.Canvas.Free (CanvasT, clearRect, getHeight, getWidth, withContext)
+import Halogen as H
+import Components.Home.Canvas.Canvas as Canvas
+import Halogen.HTML as HH
+import Halogen.Subscription as HS
+import Type.Proxy (Proxy(..))
+import Web.HTML (window)
+import Web.HTML.Window.AnimationFrame (DOMHighResTimestamp, requestAnimationFrame)
+
+type Animation m =
+  { dimensions :: Canvas.Dimensions
+  , animation :: DOMHighResTimestamp -> CanvasT m Unit
+  }
+
+type State m =
+  { dimensions :: Canvas.Dimensions
+  , animation :: DOMHighResTimestamp -> CanvasT m Unit
+  }
+
+type Slots m = ( canvas :: forall o. H.Slot (CanvasT m) o Unit ) 
+
+_canvas = Proxy :: Proxy "canvas"
+
+data Action m =
+    Initialize
+  | AnimationFrame DOMHighResTimestamp
+  | Receive (Animation m)
+
+component :: forall q o m. MonadAff m => MonadRec m => H.Component q (Animation m) o m
+component = do
+  H.mkComponent
+    { initialState: \{ dimensions, animation } -> { dimensions, animation }
+    , render
+    , eval: H.mkEval $ H.defaultEval { handleAction = handleAction
+                                     , initialize = Just Initialize
+                                     , receive = Just <<< Receive
+                                     }
+    }
+
+render :: forall m. MonadAff m => MonadRec m => State m -> H.ComponentHTML (Action m) (Slots m) m
+render { dimensions } = HH.slot_ _canvas unit Canvas.component dimensions
+
+
+handleAction :: forall m o .
+                MonadAff m
+             => MonadRec m
+             => (Action m)
+             -> H.HalogenM (State m) (Action m) (Slots m) o m Unit
+handleAction = case _ of
+  Initialize -> do
+    { emitter, listener } <- H.liftEffect HS.create
+    let animationLoop t = do
+          HS.notify listener t
+          void $ window >>= requestAnimationFrame animationLoop
+    H.liftEffect $ void $ window >>= requestAnimationFrame animationLoop
+    void $ H.subscribe (AnimationFrame <$> emitter)
+  AnimationFrame t -> do
+    { animation } <- H.get
+    let draw = withContext do
+          width <- getWidth
+          height <- getHeight
+          clearRect { x: 0.0, y: 0.0, width, height }
+          animation t
+    void $ H.query _canvas unit draw
+
+  Receive animation -> H.put animation

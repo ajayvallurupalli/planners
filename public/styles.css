@@ -1,0 +1,60 @@
+html, body {
+  margin: 0; 
+  height: 100%; 
+  overflow: hidden;
+}
+span {display: inline-block;}
+
+.autosize-input {
+  /* --- Remove default browser appearance --- */
+  -webkit-appearance: none;
+  -moz-appearance: none;
+  appearance: none;
+  
+  /* --- Look like a span (default state) --- */
+  background: transparent;
+  outline: none;
+  
+  /* --- Inherit text styles from the page --- */
+  font-family: inherit;
+  font-size: inherit;
+  color: inherit;
+  letter-spacing: inherit;
+  word-spacing: inherit;
+
+  /* * CRITICAL: Use a transparent border.
+   * This reserves space for the border, so the input
+   * doesn't "jump" in size when you focus on it.
+  */
+  border: 1px solid transparent;
+  box-sizing: border-box; 
+}
+
+#input-sizer {
+  /* --- Make it invisible and off-screen --- */
+  position: absolute;
+  top: -9999px;
+  left: -9999px;
+  visibility: hidden;
+  white-space: pre; /* Prevent wrapping */
+
+  /* --- CRITICAL: Must match .autosize-input --- */
+  font-family: inherit;
+  font-size: inherit;
+  letter-spacing: inherit;
+  word-spacing: inherit;
+
+  border: 1px solid transparent;
+  box-sizing: border-box;
+}
+
+.not-selectable {
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  -khtml-user-select: none;
+  -moz-user-select: none;
+  -ms-user-select: none;
+  user-select: none;
+  pointer-events: none;
+}
+
